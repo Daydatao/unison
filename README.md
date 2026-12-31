@@ -27,7 +27,7 @@ Bring your own music library, start a room, and share a link — friends join ri
 1. **Clone the repository and create your `.env`:**
 
    ```bash
-   git clone https://github.com/YOUR_USERNAME/unison.git
+   git clone https://github.com/Daydatao/unison.git
    cd unison
    cp .env.example .env
    ```
