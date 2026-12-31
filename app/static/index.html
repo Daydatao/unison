@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0c10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Unison" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Unison</title>
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23cba6f7'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css?v=1" />
+</head>
+<body>
+  <div id="ambient-bg" aria-hidden="true">
+    <div id="ambient-layer-a" class="ambient-layer active"></div>
+    <div id="ambient-layer-b" class="ambient-layer"></div>
+  </div>
+  <div id="ambient-vignette" aria-hidden="true"></div>
+  <div id="ambient-noise" aria-hidden="true"></div>
+  <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- VIEW: LOADING -->
+  <section id="view-loading" class="center-view">
+    <div class="card compact">
+      <div class="spinner"></div>
+      <p class="muted">Connecting to Unison…</p>
+    </div>
+  </section>
+
+  <!-- VIEW: ACCESS DENIED / CLOSED -->
+  <section id="view-denied" class="center-view hidden">
+    <div class="card">
+      <div class="logo-row">
+        <span class="logo-dot"></span>
+        <h1>Unison</h1>
+      </div>
+      <h2 id="denied-title">Invite-only access</h2>
+      <p id="denied-msg" class="muted">This room does not exist, was closed, or the invite link is invalid.</p>
+      <div class="actions-row">
+        <a href="/" class="btn secondary">Go to host login</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW: HOST LOGIN / DASHBOARD -->
+  <section id="view-home" class="center-view hidden">
+    <div class="card home-card">
+      <div class="logo-row">
+        <span class="logo-dot"></span>
+        <h1>Unison</h1>
+        <span class="pill">Invite-Only</span>
+      </div>
+
+      <!-- Login Form -->
+      <div id="host-login-box">
+        <p class="muted">Sign in with your Navidrome account to start a private listening room.</p>
+        <form id="login-form" class="stack">
+          <label>
+            <span>Username</span>
+            <input id="login-user" type="text" autocomplete="username" required placeholder="Navidrome username" />
+          </label>
+          <label>
+            <span>Password</span>
+            <input id="login-pass" type="password" autocomplete="current-password" required placeholder="••••••••" />
+          </label>
+          <button type="submit" class="btn primary full">Sign in</button>
+        </form>
+        <p id="login-error" class="error-text hidden"></p>
+      </div>
+
+      <!-- Host Dashboard -->
+      <div id="host-dashboard" class="hidden">
+        <div class="dash-header">
+          <div>
+            <span class="muted small">Signed in as</span>
+            <strong id="host-username"></strong>
+          </div>
+          <button id="btn-logout" class="btn ghost small">Sign out</button>
+        </div>
+
+        <form id="create-room-form" class="stack box">
+          <h3>Create new room</h3>
+          <label>
+            <span>Room name</span>
+            <input id="new-room-name" type="text" maxlength="80" value="Listening Session" required />
+          </label>
+          <label class="checkbox-row">
+            <input id="new-room-queue" type="checkbox" checked />
+            <span>Guests can search &amp; queue songs</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="new-room-control" type="checkbox" checked />
+            <span>Guests can control Play / Pause / Skip / Seek</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="new-room-scrobble" type="checkbox" checked />
+            <span>Host scrobbling enabled (Navidrome / ListenBrainz)</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="new-room-fair" type="checkbox" />
+            <span>Fair Queue (interleave songs across listeners)</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="new-room-autodj" type="checkbox" />
+            <span>Auto-DJ (automatically queue similar songs when empty)</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="new-room-voteskip" type="checkbox" />
+            <span>Vote-to-Skip (guests vote to skip instead of instant skip)</span>
+          </label>
+          <button type="submit" class="btn primary full">Start room &amp; create invite link</button>
+        </form>
+
+        <div id="my-rooms-wrap" class="stack hidden">
+          <h3>Your active rooms</h3>
+          <div id="my-rooms-list" class="stack"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW: GUEST INVITE JOIN -->
+  <section id="view-join" class="center-view hidden">
+    <div class="card">
+      <div class="logo-row">
+        <span class="logo-dot"></span>
+        <h1>Unison</h1>
+      </div>
+      <p class="muted small">Invitation to</p>
+      <h2 id="join-room-name">Listening Session</h2>
+      <p class="muted">Host: <strong id="join-host-name"></strong> · <span id="join-listener-count"></span></p>
+      <form id="join-form" class="stack">
+        <label>
+          <span>Your nickname</span>
+          <input id="join-nickname" type="text" maxlength="32" required placeholder="e.g. Alex" />
+        </label>
+        <button type="submit" class="btn primary full">
+          <svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Join &amp; listen in sync</span>
+        </button>
+      </form>
+      <p id="join-error" class="error-text hidden"></p>
+    </div>
+  </section>
+
+  <!-- VIEW: ACTIVE ROOM (SPOTIFY / FEISHIN HI-FI SHELL) -->
+  <div id="view-room" class="room-shell hidden">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-dot"></span>
+        <div class="room-title-wrap">
+          <h1 id="room-name">Room</h1>
+          <span id="sync-badge" class="sync-badge">Connecting…</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Stacked Listener Presence Avatars -->
+        <button id="topbar-listeners" class="avatar-stack" type="button" title="Show listeners in room" aria-label="Show listeners in room"></button>
+
+        <select id="quality-select" class="select-compact" title="Audio quality (for you only)" aria-label="Audio quality">
+          <option value="flac">FLAC Lossless</option>
+          <option value="mp3_320">MP3 320 kbps</option>
+          <option value="opus_192">Opus 192 kbps</option>
+          <option value="mp3_192">MP3 192 kbps</option>
+        </select>
+
+        <div id="host-toolbar" class="host-toolbar hidden">
+          <button id="btn-copy-invite" class="btn primary small" title="Copy invite link">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span class="hide-sm">Invite</span>
+          </button>
+          <button id="btn-rotate-invite" class="icon-btn square" title="Rotate invite link &amp; disconnect existing guests" aria-label="Rotate invite link">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          <button id="btn-settings" class="icon-btn square" title="Room settings" aria-label="Room settings">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button id="btn-close-room" class="icon-btn square danger" title="Close room" aria-label="Close room">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <button id="btn-cinema" class="icon-btn square" type="button" title="Cinema mode (C)" aria-label="Cinema mode">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+
+        <button id="btn-shortcuts" class="icon-btn square" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+
+        <button id="btn-toggle-rail" class="icon-btn square active" title="Toggle queue sidebar (F for Focus Mode)" aria-label="Toggle queue sidebar">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CINEMA MODE OVERLAY CONTROLS -->
+    <div id="cinema-controls" class="cinema-controls">
+      <button id="btn-cinema-queue" class="icon-btn square" type="button" title="Toggle queue (F)" aria-label="Toggle queue" aria-expanded="false">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polygon points="3 5 6 7 3 9 3 5" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button id="btn-cinema-fullscreen" class="icon-btn square" type="button" title="Toggle browser fullscreen" aria-label="Toggle browser fullscreen">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+      <button id="btn-cinema-exit" class="btn secondary small" type="button" title="Exit cinema mode (C / Esc)">
+        <svg class="ic xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <span>Exit cinema</span>
+      </button>
+    </div>
+
+    <!-- CINEMA BOTTOM FULL-WIDTH VISUALIZER -->
+    <canvas id="viz-cinema-canvas" class="viz-cinema-canvas hidden" aria-hidden="true"></canvas>
+
+    <!-- LIVE REACTIONS LAYER -->
+    <div id="reactions-layer" class="reactions-layer" aria-hidden="true"></div>
+
+    <!-- Autoplay Unlock Banner -->
+    <div id="autoplay-banner" class="autoplay-banner hidden">
+      <span>Your browser paused autoplay.</span>
+      <button id="btn-unlock-audio" class="btn primary small">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>Unlock audio &amp; sync</span>
+      </button>
+    </div>
+
+    <!-- MAIN WORKSPACE (LEFT/CENTER CANVAS + RIGHT DOCKED QUEUE RAIL) -->
+    <main id="workspace" class="workspace">
+      <!-- MAIN CANVAS -->
+      <section class="main-canvas">
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-tab active" data-main-tab="stage">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+            <span>Now Playing</span>
+          </button>
+          <button class="nav-tab" data-main-tab="search" data-lib-tab="search">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Search</span>
+          </button>
+          <button class="nav-tab" data-main-tab="playlists" data-lib-tab="playlists">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Playlists</span>
+          </button>
+          <button class="nav-tab" data-main-tab="albums" data-lib-tab="albums">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Albums</span>
+          </button>
+          <button class="nav-tab" data-main-tab="discover" data-lib-tab="discover">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span>Discover</span>
+          </button>
+          <button class="nav-tab" data-main-tab="whatsnew">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+            <span>What's New</span>
+          </button>
+        </nav>
+
+        <div id="lib-locked-msg" class="empty-state hidden">
+          <p>Only the host can currently search and queue songs.</p>
+        </div>
+
+        <!-- TAB: NOW PLAYING STAGE (OPEN HERO + SPLIT-VIEW LYRICS) -->
+        <div id="main-tab-stage" class="main-tab-content active">
+          <div id="stage-layout" class="stage-layout">
+            <div class="stage-hero">
+              <div class="cover-stage">
+                <canvas id="viz-halo-canvas" class="viz-halo-canvas hidden" aria-hidden="true"></canvas>
+                <div class="cover-wrap" id="cover-wrap">
+                  <img id="np-cover" class="np-cover hidden" alt="Album cover" />
+                  <div id="np-cover-placeholder" class="np-cover placeholder">
+                    <svg class="ic-placeholder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+                  </div>
+                </div>
+              </div>
+
+              <canvas id="viz-canvas" class="viz-canvas" width="340" height="44" aria-hidden="true"></canvas>
+
+              <div class="np-info">
+                <h2 id="np-title">Nothing in queue</h2>
+                <p id="np-artist" class="muted">Pick a song from Search, Playlists, or Discover</p>
+                <div class="np-badges">
+                  <span id="np-album" class="muted small"></span>
+                  <button id="np-format" type="button" class="format-pill format-btn hidden" title="Show audio tech info"></button>
+                </div>
+              </div>
+
+              <div class="stage-tools">
+                <button id="btn-stage-lyrics" class="chip" title="Toggle lyrics (L)">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                  <span>Lyrics</span>
+                </button>
+                <button id="btn-stage-viz" class="chip active" title="Visualizer options (right-click to toggle on/off)" aria-expanded="false" aria-controls="viz-popover">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="14" x2="4" y2="10"/><line x1="8" y1="17" x2="8" y2="7"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="16" y1="16" x2="16" y2="8"/><line x1="20" y1="13" x2="20" y2="11"/></svg>
+                  <span id="stage-viz-label">Bars</span>
+                </button>
+                <button id="btn-stage-similar" class="chip" title="Queue 5 similar songs" disabled>
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+                  <span>Similar (+5)</span>
+                </button>
+                <button id="btn-stage-browse" class="chip ghost-chip" title="Browse library">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <span>Library</span>
+                </button>
+                <button id="btn-vote-skip" class="chip vote-skip-chip hidden" type="button" title="Vote to skip current track">
+                  <svg class="ic xs" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 5 15 12 5 19 5 5"/><rect x="17.6" y="5" width="2.4" height="14" rx="1"/></svg>
+                  <span id="vote-skip-label" class="tabular">Vote skip 0/1</span>
+                </button>
+              </div>
+
+              <div id="reaction-bar" class="reaction-bar" role="group" aria-label="Send live reaction">
+                <button class="rx-btn" type="button" data-reaction="heart" title="Love this track" aria-label="Send heart reaction">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+                <button class="rx-btn" type="button" data-reaction="flame" title="Fire!" aria-label="Send fire reaction">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                </button>
+                <button class="rx-btn" type="button" data-reaction="sparkle" title="Goosebumps" aria-label="Send sparkle reaction">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+                </button>
+                <button class="rx-btn" type="button" data-reaction="thumb" title="Nice pick" aria-label="Send thumbs up reaction">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+                </button>
+              </div>
+
+              <button id="stage-up-next" class="stage-up-next hidden" type="button" title="Open queue">
+                <span class="up-next-label">Up next</span>
+                <span id="stage-up-next-text" class="up-next-text"></span>
+              </button>
+            </div>
+
+            <!-- APPLE-MUSIC-STYLE LYRICS COLUMN -->
+            <aside id="lyrics-panel" class="lyrics-panel hidden" aria-label="Lyrics">
+              <div class="lyrics-header">
+                <span class="lyrics-kicker">Lyrics</span>
+                <span id="lyrics-meta" class="lyrics-meta"></span>
+                <div id="lyrics-offset-ctl" class="lyrics-offset-ctl hidden" title="Adjust lyrics sync offset per track">
+                  <button id="btn-lyrics-offset-minus" type="button" class="offset-btn" title="Shift lyrics 0.5 s earlier" aria-label="Shift lyrics earlier">−</button>
+                  <button id="btn-lyrics-offset-reset" type="button" class="offset-val tabular" title="Reset offset to 0.0 s">0.0 s</button>
+                  <button id="btn-lyrics-offset-plus" type="button" class="offset-btn" title="Shift lyrics 0.5 s later" aria-label="Shift lyrics later">+</button>
+                </div>
+                <button id="btn-lyrics-close" class="icon-btn xs" title="Hide lyrics" aria-label="Hide lyrics">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+              <div class="lyrics-body">
+                <div id="lyrics-content" class="lyrics-content">
+                  <p class="muted center-pad">No lyrics available.</p>
+                </div>
+                <button id="btn-lyrics-sync" class="lyrics-sync-btn hidden" type="button" title="Jump to current line">
+                  <svg class="ic xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  <span>Jump to current line</span>
+                </button>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- TAB: SEARCH -->
+        <div id="lib-tab-search" class="main-tab-content">
+          <div class="canvas-pad">
+            <form id="search-form" class="search-bar">
+              <svg class="ic search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="search-input" type="search" placeholder="Search songs, albums, artists… (/)" autocomplete="off" />
+              <button type="submit" class="btn secondary small">Search</button>
+            </form>
+          </div>
+          <div id="search-results" class="scroll-list canvas-list">
+            <p class="muted center-pad">Search the entire FLAC library or pick a playlist.</p>
+          </div>
+        </div>
+
+        <!-- TAB: PLAYLISTS -->
+        <div id="lib-tab-playlists" class="main-tab-content">
+          <div id="playlists-list" class="scroll-list canvas-list"></div>
+        </div>
+
+        <!-- TAB: ALBUMS -->
+        <div id="lib-tab-albums" class="main-tab-content">
+          <div class="subbar canvas-subbar">
+            <button class="chip active" data-album-kind="newest">Newest</button>
+            <button class="chip" data-album-kind="recent">Recently played</button>
+            <button class="chip" data-album-kind="frequent">Frequent</button>
+            <button class="chip" data-album-kind="random">Random</button>
+          </div>
+          <div id="albums-grid" class="scroll-list albums-grid"></div>
+        </div>
+
+        <!-- TAB: DISCOVER -->
+        <div id="lib-tab-discover" class="main-tab-content">
+          <div class="discover-controls">
+            <div class="discover-row">
+              <select id="discover-genre" class="select-compact" title="Filter by genre" aria-label="Filter by genre">
+                <option value="">All genres</option>
+              </select>
+              <input id="discover-from" type="number" min="1900" max="2099" placeholder="From year" class="year-input" aria-label="From year" />
+              <input id="discover-to" type="number" min="1900" max="2099" placeholder="To year" class="year-input" aria-label="To year" />
+              <button id="btn-discover-roll" class="btn primary small">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                <span>Roll mix</span>
+              </button>
+              <button id="btn-discover-add-all" class="btn secondary small" disabled>
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Queue all</span>
+              </button>
+            </div>
+            <div class="discover-chips">
+              <button class="chip" data-discover-preset="random">30 random</button>
+              <button class="chip" data-discover-preset="1990-1999">90s</button>
+              <button class="chip" data-discover-preset="2000-2009">2000s</button>
+              <button class="chip" data-discover-preset="2010-2019">2010s</button>
+              <button class="chip" data-discover-preset="2020-2029">2020s</button>
+            </div>
+          </div>
+          <div id="discover-list" class="scroll-list canvas-list">
+            <p class="muted center-pad">Pick a genre, a decade, or roll a random mix.</p>
+          </div>
+        </div>
+
+        <!-- TAB: WHAT'S NEW (CHANGELOG SINCE v10) -->
+        <div id="main-tab-whatsnew" class="main-tab-content">
+          <div class="scroll-list whatsnew-scroll">
+            <div class="whatsnew-inner">
+              <div class="whatsnew-hero">
+                <div>
+                  <span class="whatsnew-kicker">Changelog · Since v10</span>
+                  <h2>What's New in Unison</h2>
+                  <p class="muted">Highlights and release notes from v11 through v23.</p>
+                </div>
+                <span class="whatsnew-version tabular">v23</span>
+              </div>
+
+              <div class="whatsnew-section-label">Key Highlights</div>
+              <div class="whatsnew-grid">
+                <article class="wn-card">
+                  <div class="wn-card-head">
+                    <h3>Cinema Mode</h3>
+                    <span class="wn-tag">v16–v21</span>
+                  </div>
+                  <p>Fullscreen stage (<code>C</code>) with ambient backdrop, large centered lyrics, Apple-Music-style transparent queue drawer (<code>F</code>), and dock visualizer access.</p>
+                </article>
+                <article class="wn-card">
+                  <div class="wn-card-head">
+                    <h3>Hi-Fi UI Redesign</h3>
+                    <span class="wn-tag">v12–v14</span>
+                  </div>
+                  <p>Emoji-free Spotify/Feishin layout with bottom player dock, borderless canvas, adaptive cover accents, dual-layer ambient crossfade, and crisp SVG icons.</p>
+                </article>
+                <article class="wn-card">
+                  <div class="wn-card-head">
+                    <h3>6-Mode Visualizer</h3>
+                    <span class="wn-tag">v17–v21</span>
+                  </div>
+                  <p>Bars, Mirror, Area, Waveform, Halo &amp; Pulse with HiDPI auto-scaling, sensitivity presets, popover options, full-width Cinema layout, and right-click toggle.</p>
+                </article>
+                <article class="wn-card">
+                  <div class="wn-card-head">
+                    <h3>Synced Lyrics &amp; Offset</h3>
+                    <span class="wn-tag">v11, v14, v16</span>
+                  </div>
+                  <p>Automatic LRCLIB fallback with LRC sync, split-view fade mask, manual scroll pause, jump-back button, and per-track <code>±0.5 s</code> sync tuning.</p>
+                </article>
+                <article class="wn-card">
+                  <div class="wn-card-head">
+                    <h3>Live Jam Controls</h3>
+                    <span class="wn-tag">v16</span>
+                  </div>
+                  <p>Real-time SVG reactions, optional Vote-to-Skip (&gt;50%), clickable codec/audio tech-info popover, seek-hover time tooltip, and buffering spinner.</p>
+                </article>
+                <article class="wn-card">
+                  <div class="wn-card-head">
+                    <h3>English UI &amp; Smart UX</h3>
+                    <span class="wn-tag">v15</span>
+                  </div>
+                  <p>Full English localization, debounced live search, double-click play, album hover Play, Up Next preview, skeleton loaders, custom modals &amp; WS backoff reconnect.</p>
+                </article>
+              </div>
+
+              <div class="whatsnew-section-label">Release History (Since v10)</div>
+              <ol class="wn-timeline">
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v23</span>
+                  <div class="wn-body">
+                    <strong>Playlist Quick-Actions &amp; Context Menu</strong>
+                    <span class="muted">Add, shuffle, or play whole playlists directly from the Playlists list, plus right-click menu with Play now, Play next, Add shuffled, and Replace queue.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v22</span>
+                  <div class="wn-body">
+                    <strong>What's New Tab</strong>
+                    <span class="muted">Added this changelog section next to Discover with highlights and release history since v10.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v21</span>
+                  <div class="wn-body">
+                    <strong>Cinema Lyrics Spacing</strong>
+                    <span class="muted">Lyrics and album cover now stop cleanly above the full-width bottom visualizer.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v20</span>
+                  <div class="wn-body">
+                    <strong>Apple-Music Cinema Queue</strong>
+                    <span class="muted">Borderless transparent queue overlay with vertical fade mask and clean clearance above the bottom visualizer.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v19</span>
+                  <div class="wn-body">
+                    <strong>Cinema Queue Toggle</strong>
+                    <span class="muted">Press <code>F</code> or use the top-right queue button in Cinema Mode to slide in Queue, History &amp; Listeners.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v18</span>
+                  <div class="wn-body">
+                    <strong>Dock Visualizer Fix</strong>
+                    <span class="muted">Fixed CSS cascade so Visualizer, Lyrics &amp; Similar stay visible left of Crossfade in Cinema Mode.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v17</span>
+                  <div class="wn-body">
+                    <strong>Visualizer Options Suite</strong>
+                    <span class="muted">Options popover, 6 accent-tinted modes (Bars, Mirror, Area, Waveform, Halo, Pulse), sensitivity presets, HiDPI scaling &amp; Cinema layout toggle.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v16</span>
+                  <div class="wn-body">
+                    <strong>Cinema Mode, Tech Info &amp; Social</strong>
+                    <span class="muted">Added Cinema Mode (<code>C</code>), clickable audio tech-info popover, lyrics offset (<code>±0.5 s</code>), seek-hover tooltip, buffering spinner, live reactions &amp; Vote-to-Skip.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v15</span>
+                  <div class="wn-body">
+                    <strong>English UI &amp; Queue Stability</strong>
+                    <span class="muted">Full English translation, custom confirm modals, inline Clear confirm, live search, double-click play, Up Next preview, playlist totals, skeletons, WS reconnect &amp; fixed playback-clock reset on queue Clear/Remove.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v14</span>
+                  <div class="wn-body">
+                    <strong>Visual &amp; Controls Polish</strong>
+                    <span class="muted">Cover preload/fade &amp; pause-scale, yellow/lime accent cap, dual-layer ambient crossfade, manual lyrics scroll pause, remaining-time toggle, crossfade popover, <code>?</code> shortcuts modal, mobile mini-player &amp; reduced motion.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v13</span>
+                  <div class="wn-body">
+                    <strong>Bottom Dock Alignment Fix</strong>
+                    <span class="muted">Switched room shell to flex column so the player dock sits flush with the bottom edge.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v12</span>
+                  <div class="wn-body">
+                    <strong>Spotify / Feishin Hi-Fi Redesign</strong>
+                    <span class="muted">Replaced emojis with inline SVGs; added bottom player dock, borderless canvas, docked side rail (<code>F</code>), adaptive cover accent, split-view lyrics, hover actions, Hi-Fi sliders, 3-bar mini-EQ &amp; listener avatar stack.</span>
+                  </div>
+                </li>
+                <li class="wn-entry">
+                  <span class="wn-ver tabular">v11</span>
+                  <div class="wn-body">
+                    <strong>LRCLIB Lyrics &amp; Fair Queue Fix</strong>
+                    <span class="muted">Added automatic LRCLIB fallback with LRC parsing and 500-track LRU cache; Fair Queue now merges <code>&lt;User&gt;</code> and <code>&lt;User&gt; (Radio)</code> into one bucket.</span>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- DRILLDOWN OVERLAY (ALBUM / PLAYLIST / ARTIST) -->
+        <div id="lib-detail" class="detail-overlay hidden">
+          <div class="detail-header">
+            <button id="btn-detail-back" class="btn ghost small">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              <span>Back</span>
+            </button>
+            <img id="detail-cover" class="detail-cover hidden" alt="" />
+            <div class="detail-meta">
+              <strong id="detail-title"></strong>
+              <span id="detail-sub" class="muted small"></span>
+            </div>
+            <div id="detail-actions" class="detail-actions"></div>
+          </div>
+          <div id="detail-filter-bar" class="search-bar detail-filter hidden">
+            <svg class="ic search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="detail-filter-input" type="search" placeholder="Filter in this playlist…" autocomplete="off" />
+            <span id="detail-filter-count" class="muted small filter-count"></span>
+          </div>
+          <div id="detail-body" class="scroll-list canvas-list"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT DOCKED SIDE RAIL: QUEUE / HISTORY / LISTENERS -->
+      <aside id="side-panel" class="side-panel">
+        <div class="panel-tabs">
+          <button class="tab-btn active" data-side-tab="queue">Queue <span id="queue-count" class="count-pill">0</span></button>
+          <button class="tab-btn" data-side-tab="history">History <span id="history-count" class="count-pill">0</span></button>
+          <button class="tab-btn" data-side-tab="listeners">Listeners <span id="listeners-count" class="count-pill">0</span></button>
+        </div>
+
+        <div id="side-tab-queue" class="tab-content active">
+          <div class="subbar queue-subbar">
+            <span id="queue-summary" class="muted small tabular">0 songs</span>
+            <div class="queue-tools">
+              <button id="btn-fair-queue" class="chip small-chip" title="Fair Queue: automatically interleave songs across listeners">
+                <svg class="ic xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><path d="M5 7h14"/><path d="M5 7l-2 7h4l-2-7Z"/><path d="M19 7l-2 7h4l-2-7Z"/></svg>
+                <span>Fair</span>
+              </button>
+              <button id="btn-auto-dj" class="chip small-chip" title="Auto-DJ: automatically add similar songs when the queue runs low">
+                <svg class="ic xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+                <span>Auto-DJ</span>
+              </button>
+              <button id="btn-dedupe-queue" class="chip small-chip warn-chip hidden" title="Remove duplicate songs from the queue">Duplicates</button>
+              <button id="btn-clear-queue" class="btn ghost small">Clear</button>
+            </div>
+          </div>
+          <div id="queue-list" class="scroll-list"></div>
+        </div>
+
+        <div id="side-tab-history" class="tab-content">
+          <div class="subbar space-between">
+            <span class="muted small">Recently played</span>
+            <button id="btn-clear-history" class="btn ghost small">Clear</button>
+          </div>
+          <div id="history-list" class="scroll-list"></div>
+        </div>
+
+        <div id="side-tab-listeners" class="tab-content">
+          <div id="listeners-list" class="scroll-list"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM PLAYER DOCK (SPOTIFY / FEISHIN STYLE) -->
+    <footer class="player-dock">
+      <div class="dock-mobile-progress" aria-hidden="true">
+        <div id="dock-mobile-progress-fill" class="dock-mobile-progress-fill"></div>
+      </div>
+      <!-- Left: Current Track -->
+      <div class="dock-track">
+        <button id="dock-cover-btn" class="dock-cover-btn" type="button" title="Open Now Playing view" aria-label="Open Now Playing view">
+          <img id="dock-cover" class="dock-cover hidden" alt="" />
+          <div id="dock-cover-placeholder" class="dock-cover placeholder">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+          </div>
+          <span id="dock-eq" class="dock-eq hidden" aria-hidden="true">
+            <span class="eq-bars"><span></span><span></span><span></span></span>
+          </span>
+        </button>
+        <div class="dock-meta">
+          <div class="dock-title-row">
+            <span id="dock-title" class="dock-title" title="Open Now Playing">Nothing in queue</span>
+            <button id="dock-format" type="button" class="format-pill compact format-btn hidden" title="Show audio tech info"></button>
+          </div>
+          <div class="dock-sub">
+            <span id="dock-artist" class="dock-link-el">Ready</span>
+            <span id="dock-sep" class="dock-sep hidden">·</span>
+            <span id="dock-album" class="dock-link-el"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Transport & Seek -->
+      <div class="dock-center">
+        <div class="transport-row">
+          <button id="btn-shuffle" class="icon-btn" title="Shuffle queue" aria-label="Shuffle queue">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </button>
+          <button id="btn-prev" class="icon-btn" title="Previous (P)" aria-label="Previous track">
+            <svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="4" y="5" width="2.4" height="14" rx="1"/><polygon points="19 5 9 12 19 19 19 5"/></svg>
+          </button>
+          <button id="btn-play" class="play-btn" title="Play / Pause (Space)" aria-label="Play or pause">
+            <svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+          </button>
+          <button id="btn-next" class="icon-btn" title="Next (N)" aria-label="Next track">
+            <svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 5 15 12 5 19 5 5"/><rect x="17.6" y="5" width="2.4" height="14" rx="1"/></svg>
+          </button>
+          <button id="btn-repeat" class="icon-btn" title="Repeat: Off" aria-label="Repeat mode">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+        <div class="progress-wrap">
+          <span id="time-cur" class="time-label tabular">0:00</span>
+          <div class="seek-wrap" id="seek-wrap">
+            <span id="seek-tooltip" class="seek-tooltip hidden tabular" aria-hidden="true">0:00</span>
+            <input id="seek-bar" class="hifi-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek position" />
+          </div>
+          <button id="time-dur" type="button" class="time-label time-toggle tabular" title="Toggle total / remaining time">0:00</button>
+        </div>
+      </div>
+
+      <!-- Right: Tools, Crossfade & Volume -->
+      <div class="dock-right">
+        <div class="dock-tools">
+          <button id="btn-similar-now" class="icon-btn" title="Queue 5 similar songs" aria-label="Queue 5 similar songs" disabled>
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+          </button>
+          <button id="btn-lyrics" class="icon-btn" title="Toggle lyrics (L)" aria-label="Toggle lyrics">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          </button>
+          <button id="btn-viz" class="icon-btn active" title="Visualizer options (right-click to toggle on/off)" aria-label="Visualizer options" aria-expanded="false" aria-controls="viz-popover">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="14" x2="4" y2="10"/><line x1="8" y1="17" x2="8" y2="7"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="16" y1="16" x2="16" y2="8"/><line x1="20" y1="13" x2="20" y2="11"/></svg>
+          </button>
+        </div>
+
+        <div class="crossfade-anchor" id="crossfade-anchor">
+          <button id="btn-crossfade-toggle" class="icon-btn cf-trigger" type="button" title="Synced room crossfade (0–10 s)" aria-expanded="false" aria-controls="crossfade-popover" aria-label="Crossfade settings">
+            <svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18c4 0 6-12 10-12s6 12 10 12"/><path d="M2 6c4 0 6 12 10 12s6-12 10-12" opacity="0.5"/></svg>
+            <span id="crossfade-val" class="cf-badge tabular">Off</span>
+          </button>
+          <div id="crossfade-popover" class="cf-popover hidden" role="dialog" aria-label="Crossfade">
+            <div class="cf-popover-head">
+              <span>Crossfade</span>
+              <span id="crossfade-popover-val" class="cf-popover-val tabular">Off</span>
+            </div>
+            <input id="crossfade-bar" class="hifi-slider" type="range" min="0" max="10" step="1" value="0" aria-label="Crossfade seconds" />
+            <div class="cf-popover-scale tabular"><span>0 s</span><span>5 s</span><span>10 s</span></div>
+          </div>
+        </div>
+
+        <div class="volume-wrap" id="volume-wrap" title="Volume (scroll ±2%, M to mute)">
+          <button id="btn-mute" class="icon-btn" title="Mute" aria-label="Mute or unmute"></button>
+          <input id="volume-bar" class="hifi-slider compact-slider" type="range" min="0" max="100" step="1" value="80" aria-label="Volume" />
+          <div class="vol-pct-box">
+            <input id="volume-pct" class="tabular" type="number" min="0" max="100" step="1" value="80" inputmode="numeric" aria-label="Volume percentage" />
+            <span>%</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- SETTINGS MODAL (HOST) -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Room settings">
+    <div class="card modal-card">
+      <h3>Room settings</h3>
+      <form id="settings-form" class="stack">
+        <label>
+          <span>Room name</span>
+          <input id="set-room-name" type="text" maxlength="80" required />
+        </label>
+        <label class="checkbox-row">
+          <input id="set-guests-queue" type="checkbox" />
+          <span>Guests can search &amp; queue songs</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="set-guests-control" type="checkbox" />
+          <span>Guests can control Play / Pause / Skip / Seek</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="set-scrobble" type="checkbox" />
+          <span>Host scrobbling enabled (Navidrome / ListenBrainz)</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="set-fair-queue" type="checkbox" />
+          <span>Fair Queue (interleave listeners)</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="set-auto-dj" type="checkbox" />
+          <span>Auto-DJ (automatically add similar songs)</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="set-vote-skip" type="checkbox" />
+          <span>Vote-to-Skip (guests vote &gt;50% to skip)</span>
+        </label>
+        <div class="actions-row">
+          <button type="button" id="btn-settings-cancel" class="btn secondary">Cancel</button>
+          <button type="submit" class="btn primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="card modal-card confirm-card">
+      <h3 id="confirm-title">Confirm action</h3>
+      <p id="confirm-msg" class="muted"></p>
+      <div class="actions-row">
+        <button type="button" id="btn-confirm-cancel" class="btn secondary">Cancel</button>
+        <button type="button" id="btn-confirm-ok" class="btn danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHORTCUTS MODAL -->
+  <div id="shortcuts-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div class="card modal-card shortcuts-card">
+      <div class="modal-head">
+        <h3>Keyboard shortcuts</h3>
+        <button id="btn-shortcuts-close" class="icon-btn xs" type="button" title="Close (Esc)" aria-label="Close">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="shortcuts-grid">
+        <div class="sc-row"><kbd>Space</kbd><span>Play / Pause</span></div>
+        <div class="sc-row"><kbd>←</kbd> <kbd>→</kbd><span>Seek −5 s / +5 s</span></div>
+        <div class="sc-row"><kbd>↑</kbd> <kbd>↓</kbd><span>Volume ±5 %</span></div>
+        <div class="sc-row"><kbd>M</kbd><span>Mute / Unmute</span></div>
+        <div class="sc-row"><kbd>N</kbd> / <kbd>P</kbd><span>Next / Previous track</span></div>
+        <div class="sc-row"><kbd>L</kbd><span>Toggle lyrics</span></div>
+        <div class="sc-row"><kbd>F</kbd><span>Focus mode (toggle queue)</span></div>
+        <div class="sc-row"><kbd>C</kbd><span>Cinema mode (fullscreen stage)</span></div>
+        <div class="sc-row"><kbd>/</kbd><span>Focus search</span></div>
+        <div class="sc-row"><kbd>?</kbd><span>Show shortcuts</span></div>
+        <div class="sc-row"><kbd>Esc</kbd><span>Clear filter / close overlay</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISUALIZER OPTIONS POPOVER -->
+  <div id="viz-popover" class="viz-popover hidden" role="dialog" aria-label="Visualizer options">
+    <div class="viz-pop-head">
+      <span>Visualizer</span>
+      <button id="btn-viz-enable" type="button" class="chip small-chip active">On</button>
+    </div>
+    <div class="viz-pop-section">
+      <span class="viz-pop-label">Style</span>
+      <div class="viz-mode-grid">
+        <button type="button" class="chip small-chip viz-mode-btn" data-viz-mode="bars">Bars</button>
+        <button type="button" class="chip small-chip viz-mode-btn" data-viz-mode="mirror">Mirror</button>
+        <button type="button" class="chip small-chip viz-mode-btn" data-viz-mode="area">Area</button>
+        <button type="button" class="chip small-chip viz-mode-btn" data-viz-mode="wave">Waveform</button>
+        <button type="button" class="chip small-chip viz-mode-btn" data-viz-mode="halo">Halo</button>
+        <button type="button" class="chip small-chip viz-mode-btn" data-viz-mode="pulse">Pulse</button>
+      </div>
+    </div>
+    <div class="viz-pop-section">
+      <span class="viz-pop-label">Sensitivity</span>
+      <div class="viz-seg-row">
+        <button type="button" class="chip small-chip viz-sens-btn" data-viz-sens="subtle">Subtle</button>
+        <button type="button" class="chip small-chip viz-sens-btn" data-viz-sens="normal">Normal</button>
+        <button type="button" class="chip small-chip viz-sens-btn" data-viz-sens="bold">Bold</button>
+      </div>
+    </div>
+    <div class="viz-pop-section">
+      <span class="viz-pop-label">Cinema layout</span>
+      <div class="viz-seg-row">
+        <button type="button" class="chip small-chip viz-pos-btn" data-viz-pos="cover">Under cover</button>
+        <button type="button" class="chip small-chip viz-pos-btn" data-viz-pos="bottom">Full width</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIO TECH INFO POPOVER -->
+  <div id="tech-popover" class="tech-popover hidden" role="dialog" aria-label="Audio technical details"></div>
+
+  <!-- CONTEXT MENU -->
+  <div id="ctx-menu" class="ctx-menu hidden" role="menu"></div>
+
+  <audio id="audio-player-a" preload="auto" playsinline></audio>
+  <audio id="audio-player-b" preload="auto" playsinline></audio>
+  <script src="/static/app.js?v=1"></script>
+</body>
+</html>

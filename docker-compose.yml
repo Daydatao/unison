@@ -1,0 +1,26 @@
+services:
+  unison:
+    build: .
+    image: unison:local
+    container_name: unison
+    restart: unless-stopped
+    ports:
+      - "${PORT:-4534}:4534"
+    environment:
+      - TZ=${TZ:-UTC}
+      - NAVIDROME_URL=${NAVIDROME_URL:-http://navidrome:4533}
+      - COOKIE_SECURE=${COOKIE_SECURE:-auto}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4534/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+# Optional: if Navidrome runs in another Docker Compose stack, attach Unison to its network:
+#   networks:
+#     - navidrome_net
+#
+# networks:
+#   navidrome_net:
+#     external: true
+#     name: your-navidrome-network-name
